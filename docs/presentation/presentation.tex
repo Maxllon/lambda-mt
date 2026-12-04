@@ -1,0 +1,303 @@
+\documentclass{beamer}
+%Для защит онлайн лучше использовать разрешение 16x9
+%\documentclass[aspectratio=169]{beamer}
+
+\input{preamble.tex}
+
+% Библиотека для DFA-диаграмм (требуется правилами оформления диаграмм).
+\usetikzlibrary{automata}
+
+% То, что в квадратных скобках, отображается внизу по центру каждого слайда.
+\title[Эквивалентность λ-исчисления и МТ]{Эквивалентность лямбда-исчисления и машин Тьюринга}
+
+% То, что в квадратных скобках, отображается в левом нижнем углу.
+\institute[СПбГУ]{}
+
+% То, что в квадратных скобках, отображается в левом нижнем углу.
+\author[Белимов М.А.]{Белимов Максим Андреевич, группа 25.Б71-мм}
+
+\begin{document}
+{
+\setbeamertemplate{footline}{}
+% Лого университета или организации, отображается в шапке титульного листа
+\begin{frame}
+  \includegraphics[width=1.4cm]{pictures/SPbGU_Logo.png}
+\vspace{-35pt}
+\hspace{-10pt}
+\begin{center}
+   \begin{tabular}{c}
+        \scriptsize{Санкт-Петербургский государственный университет} \\
+        \scriptsize{Кафедра системного программирования}
+    \end{tabular}
+\titlepage
+\end{center}
+
+\btVFill
+
+{\scriptsize
+  \textbf{Курс:} теория автоматов \\
+  \textbf{Аудитория:} бакалавры, системное программирование
+ }
+\begin{center}
+  \vspace{5pt}
+  \scriptsize{Санкт-Петербург\\
+                 2026}
+  \end{center}
+
+\end{frame}
+}
+
+\begin{frame}
+  \frametitle{Вступление: что значит «эквивалентность»}
+  \begin{itemize}
+    \item Машины Тьюринга (Turing machines, MT) и λ-исчисление (lambda calculus) --- разные формальные модели вычислений.
+    \item Эквивалентность моделей означает совпадение класса вычислимых функций и требует симуляций в обе стороны.
+    \item Тезис Чёрча--Тьюринга отдельно связывает этот класс с неформальным понятием эффективного вычисления.
+    \item Не очевидно: MT --- лента, состояния и переходы; λ --- подстановки и редукция.
+    \item Задача --- явно связать конфигурации и шаги этих двух моделей вычислений.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Наивное прямое кодирование: почему это скучно}
+  \[
+  \begin{gathered}
+  \resizebox{\textwidth}{!}{$\displaystyle
+  \bar{\delta}(q,\sigma) =
+  \begin{cases}
+  \lambda t_l.\,\lambda t_r.\, f(\overline{q'},\, \mathrm{fst}\,t_l,\, \mathrm{snd}\,t_l,\, (\overline{\sigma'}, t_r)) & \text{если } \delta(q,\sigma)=(\sigma',\leftarrow,q') \\
+  \lambda t_l.\,\lambda t_r.\, f(\overline{q'},\, \mathrm{fst}\,t_r,\, (\overline{\sigma'}, t_l),\, \mathrm{snd}\,t_r) & \text{если } \delta(q,\sigma)=(\sigma',\rightarrow,q') \\
+  \lambda t_l.\,\lambda t_r.\, (\overline{q},\, \overline{\sigma},\, t_l,\, t_r) & \text{если } q \in H
+  \end{cases}$} \\
+  \resizebox{\textwidth}{!}{$\displaystyle G = ((\bar{\delta}(q_0,\sigma_0),\bar{\delta}(q_0,\sigma_1),\dots,\bar{\delta}(q_0,\sigma_{\ell-1})),\dots,(\bar{\delta}(q_{k-1},\sigma_0),\dots))$} \\
+  \text{\tiny таблица переходов — это просто кортеж кортежей} \\
+  \resizebox{.84\textwidth}{!}{$\displaystyle \Delta = \lambda\, id.\, ((\mathrm{second}\; id)\; (\mathrm{first}\; id\; G)\; (\mathrm{third}\; id)\; (\mathrm{fourth}\; id))$} \\
+  \vspace{0.25em}
+  \resizebox{.65\textwidth}{!}{$\displaystyle (Y\;(\lambda f.\,\Delta))$}
+  \end{gathered}
+  \]
+  \begin{center}\small Корректно. Но нечитаемо.\end{center}
+\end{frame}
+% Speaker notes (not rendered): the tape is a (left,right) pair, the transition
+% table is unrolled into a tuple, and Y supplies recursion. The direct encoding
+% is correct but hard to read and fragile to de Bruijn indexing mistakes. The
+% next slide contrasts it with the compiler-based approach.
+
+\begin{frame}
+  \frametitle{Идея: компилятор как конструкция симуляции}
+  \begin{itemize}
+    \item Вместо ручных λ-термов --- мини-язык с \texttt{let}, \texttt{letrec}, \texttt{Nat}, \texttt{Bool}, кортежами.
+    \item Компилятор \texttt{compile} строит de Bruijn-представление λ-терма; редуктор вычисляет его по CBV.
+    \item На мини-языке пишем MT: \texttt{initial}, \texttt{step}, \texttt{run}.
+    \item Конвейер: исходник $\to$ компиляция $\to$ редукция $\to$ декодирование.
+    \item При доказанной корректности компилятора программа-симулятор задаёт направление МТ $\to$ λ; полная эквивалентность требует и обратной симуляции.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Синтаксис и почему его достаточно}
+  \begin{itemize}
+    \item \texttt{let x = e in e'} --- подстановка без рекурсии.
+    \item \texttt{letrec f (x1, \ldots, xn) = e in e'} --- рекурсия через Z-комбинатор; Y в CBV расходится на некоторых термах.
+    \item \texttt{Nat} --- числа Чёрча (Church numerals), \texttt{Bool} --- булевы значения Чёрча (Church booleans); арифметика и логика --- синтаксический сахар (syntactic sugar).
+    \item Кортеж \texttt{(e1, \ldots, en)} --- Church-кортеж; компоненты форсируются в CBV.
+    \item \texttt{nthN e} --- доступ по индексу N (нумерация с 0); N --- литерал, границы проверяются статически.
+    \item Этого хватает: состояние, символ, лента и переход кодируются кортежами и рекурсией.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]
+  \frametitle{Грамматика языка}
+  \begin{center}
+    \begin{minipage}{0.9\textwidth}
+      \begin{Verbatim}[fontsize=\scriptsize]
+<expr> ::= "let" IDENT "=" <expr> "in" <expr>
+         | "letrec" IDENT [ "(" IDENT { "," IDENT } ")" ]
+                    "=" <expr> "in" <expr>
+         | "if" <expr> "then" <expr> "else" <expr>
+         | "lif" <expr> "then" <expr> "else" <expr>
+         | <bin_op>
+<bin_op> ::= <or>
+; приоритет: or < xor < and < not < cmp < add < mul < app
+<app> ::= <atom> { <atom> }
+<atom> ::= NAT | "true" | "false" | IDENT | <nth> | <tuple>
+         | "(" <expr> ")"
+      \end{Verbatim}
+      {\tiny EBNF (Extended Backus--Naur Form): [ ] --- необязательная часть; \{ \} --- повторение; \texttt{app} разбирается итеративно слева направо.}
+    \end{minipage}
+  \end{center}
+  \vspace{0em}
+  {\tiny
+  Иерархия Хомского: регулярные языки (regular languages) распознаются ДКА (deterministic finite automata);\\
+  контекстно-свободные языки (context-free languages) задаются КС-грамматиками и совпадают с языками недетерминированных автоматов с магазинной памятью (pushdown automata, PDA; МП-автоматы).\\
+  Парсер проекта использует рекурсивный спуск (recursive descent), а PDA --- теоретическая модель.}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Лексический анализ: токены и регулярные выражения}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \centering
+      {\scriptsize Детерминированный конечный автомат (deterministic finite automaton, ДКА/DFA)}\\
+      {\small \texttt{IDENT}: буква или \_}\par
+      \begin{tikzpicture}[shorten >=1pt,node distance=2cm,on grid,auto]
+        \node[state,initial] (i0) {$q_0$};
+        \node[state,accepting] (i1) [right=of i0] {$q_1$};
+        \path[->] (i0) edge node[above=8pt,font=\tiny] {$[a\text{-}zA\text{-}Z\_]$} (i1)
+                  (i1) edge[loop above] node[font=\tiny] {$[a\text{-}zA\text{-}Z0\text{-}9\_]$} (i1);
+      \end{tikzpicture}
+
+      {\tiny \texttt{[a-zA-Z\_][a-zA-Z0-9\_]*}}\par
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      {\small \texttt{NAT}: одна или больше цифр}\par
+      \begin{tikzpicture}[shorten >=1pt,node distance=2cm,on grid,auto]
+        \node[state,initial] (n0) {$q_0$};
+        \node[state,accepting] (n1) [right=of n0] {$q_1$};
+        \path[->] (n0) edge node[above,font=\tiny] {$[0\text{-}9]$} (n1)
+                  (n1) edge[loop above] node[font=\tiny] {$[0\text{-}9]$} (n1);
+      \end{tikzpicture}
+
+      {\tiny \texttt{[0-9]+}; \texttt{NTH} = \texttt{nth[0-9]+}}\par
+    \end{column}
+  \end{columns}
+  \vfill
+  {\small Лексер распознаёт объединение регулярных языков токенов; после детерминизации это один ДКА. В коде разбор ветвится по первому символу через \texttt{match}. Не показанные переходы ведут в отвергающее состояние.\\
+  Максимальное совпадение (maximal munch): \texttt{nth12x} --- \texttt{IDENT}; специальное правило \texttt{NTH} с приоритетом над \texttt{IDENT} распознаёт \texttt{nth12}. Ключевые слова также имеют приоритет над \texttt{IDENT}.\\
+  \texttt{=} и \texttt{==} лексируются одним токеном \texttt{ASSIGN}; парсер по позиции определяет, это связка \texttt{let} или сравнение.}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Компиляция: кодировки и связывание}
+  \begin{center}
+    \small
+    \[
+      \overline{n} = \lambda f.\,\lambda x.\,f^{n}(x), \qquad
+      \mathsf{true} = \lambda x.\,\lambda y.\,x, \quad
+      \mathsf{false} = \lambda x.\,\lambda y.\,y
+    \]
+    \[
+      \texttt{let x = e in b}
+      \quad\longmapsto\quad
+      (\lambda x.\,b)\ e
+    \]
+    \[
+      (e_1,\ldots,e_n) \longmapsto
+      (\lambda x_1.\cdots\lambda x_n.\lambda f.\,f\ x_1\cdots x_n)\ e_1\cdots e_n
+    \]
+  \end{center}
+  {\small Church-число кодирует повторение функции; параметры кортежа сначала получают значения по CBV, затем строится Church-кортеж.}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Стратегия вычисления: строгий и ленивый \texttt{if}}
+  \begin{center}
+    \[
+      \texttt{if c then a else b}
+      \quad\longmapsto\quad c\ a\ b
+    \]
+    \[
+      \texttt{lif c then a else b}
+      \quad\longmapsto\quad
+      (c\ (\lambda\_.\,a)\ (\lambda\_.\,b))\ \mathit{id},
+      \qquad \mathit{id}=\lambda x.\,x
+    \]
+  \end{center}
+  \begin{itemize}
+    \item При CBV в первом переводе вычисляются обе ветви, в том числе невыбранная.
+    \item Во втором ветви передаются как thunks (отложенные вычисления); \texttt{id} запускает выбранную.
+    \item Разница следует из стратегии редукции, а не из отдельной семантики булева значения.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Почему рекурсия не получается через \texttt{Y}}
+  \begin{center}
+    \[
+      \Omega = (\lambda x.\,x\ x)(\lambda x.\,x\ x)
+      \quad\longrightarrow_{\mathrm{CBV}}\quad \Omega
+    \]
+    \[
+      Y = \lambda f.\,(\lambda x.\,f(x\ x))(\lambda x.\,f(x\ x))
+    \]
+  \end{center}
+  \begin{itemize}
+    \item В CBV функция и аргумент аппликации вычисляются до применения.
+    \item Поэтому в \texttt{Y F} вычисление рекурсивного аргумента снова раскрывает ту же аппликацию до вызова \texttt{F}.
+    \item Результат --- бесконечная редукция; рекурсивный вызов нужно отложить.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Z-комбинатор: отложить самовызов}
+  \begin{center}
+    \small
+    \[
+      Z = \lambda f.\,(\lambda x.\,f(\lambda v.\,x\ x\ v))
+                    (\lambda x.\,f(\lambda v.\,x\ x\ v))
+    \]
+    \[
+      \texttt{letrec f (x1,\ldots,xn)=e in b}
+      \quad\longmapsto\quad
+      (\lambda f.\,b)\bigl(Z(\lambda f.\,\lambda x_1.\cdots\lambda x_n.\,e)\bigr)
+    \]
+  \end{center}
+  \begin{itemize}
+    \item При CBV выражение \(\lambda v.\,x\ x\ v\) уже значение: самовызов не вычисляется при передаче.
+    \item Он раскрывается только при применении к аргументу \(v\), то есть когда рекурсивный вызов действительно нужен.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]
+  \frametitle{Пример из \texttt{spec/examples/mt.ml}}
+  \begin{center}
+    \begin{minipage}{0.94\textwidth}
+      \begin{Verbatim}[fontsize=\scriptsize]
+letrec run (state,head,c0,c1,c2) =
+  lif state = 1 then (state,head,c0,c1,c2) else
+  lif head = 0 then
+    lif c0 = 1 then run 0 (head + 1) c0 c1 c2
+    else (1,head,1,c1,c2)
+  else lif head = 1 then
+    lif c1 = 1 then run 0 (head + 1) c0 c1 c2
+    else (1,head,c0,1,c2)
+  else lif c2 = 0 then (1,head,c0,c1,1)
+       else (1,head,c0,c1,c2)
+in run 0 0 1 1 0
+      \end{Verbatim}
+    \end{minipage}
+  \end{center}
+  {\small Головка проходит первые две ячейки со значением 1; в третьей записывается 1, и машина останавливается.}
+  \[
+    (0,0,1,1,0) \xrightarrow{\texttt{run}} (1,2,1,1,1)
+  \]
+\end{frame}
+
+\begin{frame}[fragile]
+  \frametitle{Один пример: от исходника до результата}
+  \begin{center}
+    \begin{minipage}{0.96\textwidth}
+      \begin{Verbatim}[fontsize=\tiny]
+source:       let answer = 7 in answer
+type:         Nat
+compile-dump: (λ.i0) (λ.λ.i1 (i1 (i1 (i1 (i1 (i1 (i1 i0)))))))
+reduce:       λ.λ.i1 (i1 (i1 (i1 (i1 (i1 (i1 i0))))))
+CLI:          7
+      \end{Verbatim}
+    \end{minipage}
+  \end{center}
+  {\small Компилятор применяет Church-кодирование, редуктор вычисляет терм, декодер печатает десятичное значение. \texttt{compile-dump} --- диагностический инструмент; интерфейс командной строки (command-line interface, CLI) печатает только результат.}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Репозиторий и литература}
+  \begin{itemize}
+    \item Репозиторий: \url{https://github.com/Maxllon/lambda-mt}
+    \item Aho, Lam, Sethi, Ullman. \emph{Compilers: Principles, Techniques, and Tools}. 2-е изд., 2006. (Dragon Book)
+    \item Pierce, Benjamin C. \emph{Types and Programming Languages}. MIT Press, 2002. (TAPL)
+    \item Hopcroft, Motwani, Ullman. \emph{Introduction to Automata Theory, Languages, and Computation}. 2-е изд., 2001; рус. изд. — 2002.
+  \end{itemize}
+\end{frame}
+
+\end{document}

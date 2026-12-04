@@ -1,0 +1,63 @@
+; Source language: mini-ML -> pure lambda calculus.
+; EBNF: [ X ] optional, { X } zero or more, | alternative.
+; Quoted text is a keyword or operator; UPPERCASE names are lexical tokens.
+; Precedence layers are listed low -> high. Every binary-operator layer is
+; left-associative and is implemented iteratively (a loop, not right recursion).
+
+<program> ::= <expr>
+
+<expr>    ::= "let" IDENT "=" <expr> "in" <expr>
+            | "letrec" IDENT [ "(" IDENT { "," IDENT } ")" ] "=" <expr> "in" <expr>
+            | "if" <expr> "then" <expr> "else" <expr>
+            | "lif" <expr> "then" <expr> "else" <expr>
+            | <bin_op>
+
+; bin_op: or < xor < and < not < comparison < additive < multiplicative
+;         < application < atom.
+<bin_op>  ::= <or>
+<or>      ::= <xor> { "or" <xor> }
+<xor>     ::= <and> { "xor" <and> }
+<and>     ::= <not> { "and" <not> }
+<not>     ::= "not" <not>
+            | <cmp>
+<cmp>     ::= <add> { ("=" | ">" | "<") <add> }
+<add>     ::= <mul> { ("+" | "-") <mul> }
+<mul>     ::= <app> { "*" <app> }
+
+; Application binds tightest and is left-associative: f x y == (f x) y.
+<app>     ::= <app> <atom>       -- left-recursive, impl. iteratively
+            | <atom>
+
+<atom>    ::= NAT
+            | "true"
+            | "false"
+            | IDENT
+            | <nth>
+            | <tuple>
+            | "(" <expr> ")"
+
+<nth>     ::= NTH <atom>
+<tuple>   ::= "(" <expr> "," <expr> { "," <expr> } ")"
+
+; Lexical tokens, using maximal munch.
+KEYWORD   ::= "let" | "letrec" | "in" | "if" | "then" | "else" | "lif"
+            | "true" | "false" | "not" | "and" | "or" | "xor"
+IDENT     ::= IdentStart { IdentCont }
+IdentStart ::= "a".."z" | "A".."Z" | "_"
+IdentCont ::= IdentStart | Digit
+NAT       ::= Digit { Digit }
+NTH       ::= "nth" Digit { Digit }
+Digit     ::= "0".."9"
+
+; Notes:
+; - Keywords: let letrec in if then else lif true false not and or xor.
+;   They are reserved and never lex as IDENT.
+; - "not" is a unary prefix operator; "and", "or", "xor" are left-associative
+;   binary operators with precedence or < xor < and < not (low -> high).
+; - NTH is a single token (nth0, nth1, ...), not IDENT "nth" NAT.
+;   The whole lexeme must be "nth" followed by digits, so nth12x is an IDENT.
+; - NAT keeps its digit string (leading zeros preserved).
+; - = and == both lex to ASSIGN; == is only produced in <cmp>.
+; - Tuples need at least two elements; (e) is grouping, not a tuple.
+; - Nat/Bool are Church encodings, CBV. if is strict, lif is lazy.
+; - letrec compiles via the Z combinator.
