@@ -1,0 +1,9 @@
+app:
+func:
+   var: f
+arg:
+   bin_op: plus
+   left:
+      var: x
+   right:
+      var: y

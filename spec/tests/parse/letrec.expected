@@ -1,0 +1,43 @@
+let_fun: letrec
+name: f
+params:
+   param: x
+   param: y
+value:
+   if: if
+   cond:
+      bin_op: eq
+      left:
+         var: x
+      right:
+         nat: 0
+   then:
+      var: y
+   else:
+      app:
+      func:
+         var: f
+      arg:
+         tuple:
+         item:
+            bin_op: minus
+            left:
+               var: x
+            right:
+               nat: 1
+         item:
+            bin_op: plus
+            left:
+               var: y
+            right:
+               nat: 1
+body:
+   app:
+   func:
+      var: f
+   arg:
+      tuple:
+      item:
+         nat: 3
+      item:
+         nat: 0

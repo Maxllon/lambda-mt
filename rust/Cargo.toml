@@ -1,0 +1,24 @@
+[package]
+name = "lambda-tm"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "lambda-tm"
+path = "src/main.rs"
+
+[[bin]]
+name = "token-dump"
+path = "src/bin/token_dump.rs"
+
+[[bin]]
+name = "parse-dump"
+path = "src/bin/parse_dump.rs"
+
+[[bin]]
+name = "reduce-dump"
+path = "src/bin/reduce_dump.rs"
+
+[[bin]]
+name = "compile-dump"
+path = "src/bin/compile_dump.rs"

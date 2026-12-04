@@ -1,0 +1,5 @@
+prompts/
+*debug/
+*target/
+templates/
+_build/

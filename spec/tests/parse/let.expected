@@ -1,0 +1,15 @@
+let_fun: let
+name: x
+params:
+value:
+   bin_op: plus
+   left:
+      nat: 1
+   right:
+      nat: 2
+body:
+   bin_op: mul
+   left:
+      var: x
+   right:
+      nat: 3

@@ -1,0 +1,7 @@
+let_fun: letrec
+name: loop
+params:
+value:
+   var: loop
+body:
+   var: loop

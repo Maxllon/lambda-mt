@@ -1,0 +1,21 @@
+bin_op: plus
+left:
+   bin_op: minus
+   left:
+      bin_op: minus
+      left:
+         var: a
+      right:
+         var: b
+   right:
+      var: c
+right:
+   bin_op: mul
+   left:
+      bin_op: mul
+      left:
+         var: d
+      right:
+         var: e
+   right:
+      var: f

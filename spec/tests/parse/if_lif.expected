@@ -1,0 +1,21 @@
+if: lif
+cond:
+   bin_op: and
+   left:
+      not:
+      expr:
+         var: a
+   right:
+      var: b
+then:
+   tuple:
+   item:
+      nat: 1
+   item:
+      nat: 2
+else:
+   tuple:
+   item:
+      nat: 3
+   item:
+      nat: 4

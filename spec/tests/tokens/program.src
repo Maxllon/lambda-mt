@@ -1,0 +1,1 @@
+letrec f (x, y) = nth1 x in f (1, 2)

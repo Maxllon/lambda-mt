@@ -1,0 +1,27 @@
+bin_op: or
+left:
+   var: a
+right:
+   bin_op: xor
+   left:
+      var: b
+   right:
+      bin_op: and
+      left:
+         var: c
+      right:
+         not:
+         expr:
+            bin_op: eq
+            left:
+               var: d
+            right:
+               bin_op: plus
+               left:
+                  var: e
+               right:
+                  bin_op: mul
+                  left:
+                     var: f
+                  right:
+                     var: g

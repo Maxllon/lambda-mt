@@ -1,0 +1,9 @@
+bin_op: plus
+left:
+   app:
+   func:
+      var: f
+   arg:
+      var: x
+right:
+   var: y

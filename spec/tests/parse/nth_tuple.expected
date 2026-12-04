@@ -1,0 +1,9 @@
+nth: 1
+tuple:
+   tuple:
+   item:
+      var: a
+   item:
+      var: b
+   item:
+      var: c

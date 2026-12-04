@@ -1,0 +1,9 @@
+bin_op: mul
+left:
+   bin_op: plus
+   left:
+      nat: 1
+   right:
+      nat: 2
+right:
+   nat: 3

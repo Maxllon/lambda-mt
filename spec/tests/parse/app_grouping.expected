@@ -1,0 +1,9 @@
+app:
+func:
+   app:
+   func:
+      var: f
+   arg:
+      var: g
+arg:
+   var: x

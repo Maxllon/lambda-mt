@@ -1,0 +1,15 @@
+let_fun: let
+name: a
+params:
+value:
+   tuple:
+   item:
+      var: x
+   item:
+      nat: 007
+   item:
+      bool: true
+   item:
+      bool: false
+body:
+   var: nth12x

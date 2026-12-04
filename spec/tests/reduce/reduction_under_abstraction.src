@@ -1,0 +1,1 @@
+(abs (app (abs (var 0)) (var 0)))
