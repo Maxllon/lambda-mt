@@ -1,1 +1,1 @@
-let values = (1, false, 3) in nth2 values
+let values = (1, false, (1, 3)) in nth1 (nth2 values)

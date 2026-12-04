@@ -8,27 +8,53 @@ pub fn compile(expr: &Expr) -> Term {
 #[derive(Default)]
 struct Environment {
     names: Vec<String>,
-    tuple_arities: Vec<Option<usize>>,
+    tuple_shapes: Vec<Option<TupleShape>>,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct TupleShape(Vec<Option<TupleShape>>);
+
+impl TupleShape {
+    fn arity(&self) -> usize {
+        self.0.len()
+    }
+
+    fn merge(&self, other: &Self) -> Option<Self> {
+        if self.arity() != other.arity() {
+            return None;
+        }
+
+        Some(TupleShape(
+            self.0
+                .iter()
+                .zip(&other.0)
+                .map(|(left, right)| match (left, right) {
+                    (Some(left), Some(right)) => left.merge(right),
+                    _ => None,
+                })
+                .collect(),
+        ))
+    }
 }
 
 impl Environment {
-    fn bind(&mut self, name: &str, arity: Option<usize>) {
+    fn bind(&mut self, name: &str, shape: Option<TupleShape>) {
         self.names.insert(0, name.to_owned());
-        self.tuple_arities.insert(0, arity);
+        self.tuple_shapes.insert(0, shape);
     }
 
     fn unbind(&mut self) {
         self.names.remove(0);
-        self.tuple_arities.remove(0);
+        self.tuple_shapes.remove(0);
     }
 
     fn lookup(&self, name: &str) -> Option<usize> {
         self.names.iter().position(|bound| bound == name)
     }
 
-    fn arity_of(&self, name: &str) -> Option<usize> {
+    fn shape_of(&self, name: &str) -> Option<TupleShape> {
         let index = self.lookup(name)?;
-        self.tuple_arities[index]
+        self.tuple_shapes[index].clone()
     }
 }
 
@@ -82,8 +108,9 @@ fn compile_in(expr: &Expr, env: &mut Environment) -> Term {
             }
         }
         Expr::Nth { index, tuple } => {
-            let arity = tuple_arity(tuple, env)
+            let shape = tuple_shape(tuple, env)
                 .unwrap_or_else(|| panic!("error: cannot determine tuple arity for nth{index}"));
+            let arity = shape.arity();
             if *index >= arity {
                 panic!("error: nth{index} index out of bounds");
             }
@@ -108,7 +135,7 @@ fn compile_let(
     env: &mut Environment,
 ) -> Term {
     let body_arity = if params.is_empty() && !recursive {
-        tuple_arity(value, env)
+        tuple_shape(value, env)
     } else {
         None
     };
@@ -164,17 +191,19 @@ fn compile_tuple(items: &[Expr], env: &mut Environment) -> Term {
         .fold(core, |term, item| apply(term, compile_in(item, env)))
 }
 
-fn tuple_arity(expr: &Expr, env: &Environment) -> Option<usize> {
+fn tuple_shape(expr: &Expr, env: &Environment) -> Option<TupleShape> {
     match expr {
-        Expr::Tuple(items) => Some(items.len()),
-        Expr::Var(name) => env.arity_of(name),
+        Expr::Tuple(items) => Some(TupleShape(
+            items.iter().map(|item| tuple_shape(item, env)).collect(),
+        )),
+        Expr::Var(name) => env.shape_of(name),
         Expr::If {
             then_branch,
             else_branch,
             ..
         } => {
-            let then_arity = tuple_arity(then_branch, env)?;
-            (tuple_arity(else_branch, env)? == then_arity).then_some(then_arity)
+            let then_shape = tuple_shape(then_branch, env)?;
+            then_shape.merge(&tuple_shape(else_branch, env)?)
         }
         Expr::LetFun {
             name,
@@ -183,18 +212,19 @@ fn tuple_arity(expr: &Expr, env: &Environment) -> Option<usize> {
             body,
             recursive,
         } => {
-            let arity = if params.is_empty() && !recursive {
-                tuple_arity(value, env)
+            let shape = if params.is_empty() && !recursive {
+                tuple_shape(value, env)
             } else {
                 None
             };
             let mut nested = Environment {
                 names: env.names.clone(),
-                tuple_arities: env.tuple_arities.clone(),
+                tuple_shapes: env.tuple_shapes.clone(),
             };
-            nested.bind(name, arity);
-            tuple_arity(body, &nested)
+            nested.bind(name, shape);
+            tuple_shape(body, &nested)
         }
+        Expr::Nth { index, tuple } => tuple_shape(tuple, env)?.0.get(*index)?.clone(),
         _ => None,
     }
 }
